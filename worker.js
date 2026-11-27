@@ -3,12 +3,14 @@ import publicWorker from "./public-worker.js";
 
 import {
   validateSlot,
-  slotIsBooked
+  validDentistId,
+  dentistSlotAllowed,
+  slotIsBooked,
+  ELIGIBLE_SLOT_SQL,
+  FREE_SLOT_SQL,
+  eligibleSlotParams,
+  freeSlotParams
 } from "./booking-rules.js";
-
-// ========================================
-// APPOINTMENT STATUSES
-// ========================================
 
 const statuses = [
   "pending",
@@ -21,33 +23,23 @@ const statuses = [
 
 const transitions = {
   pending: [
-    "approved",
-    "declined",
-    "rescheduled",
-    "cancelled"
+    "approved", "declined",
+    "rescheduled", "cancelled"
   ],
 
   approved: [
-    "completed",
-    "rescheduled",
-    "cancelled"
+    "completed", "rescheduled", "cancelled"
   ],
 
   rescheduled: [
-    "approved",
-    "declined",
-    "rescheduled",
-    "cancelled"
+    "approved", "declined",
+    "rescheduled", "cancelled"
   ],
 
   declined: [],
   completed: [],
   cancelled: []
 };
-
-// ========================================
-// JSON RESPONSE HELPER
-// ========================================
 
 function json(data, status = 200) {
   return Response.json(data, {
@@ -65,7 +57,6 @@ function json(data, status = 200) {
 // ========================================
 
 async function isAuthorized(request, env) {
-
   const secret = env.ADMIN_TOKEN;
 
   if (
@@ -82,14 +73,11 @@ async function isAuthorized(request, env) {
     /^Bearer ([a-f0-9]{64})$/
   );
 
-  if (!match) {
-    return false;
-  }
+  if (!match) return false;
 
   const encoder = new TextEncoder();
 
   const [expected, received] = await Promise.all([
-
     crypto.subtle.digest(
       "SHA-256",
       encoder.encode(secret)
@@ -99,7 +87,6 @@ async function isAuthorized(request, env) {
       "SHA-256",
       encoder.encode(match[1])
     )
-
   ]);
 
   return crypto.subtle.timingSafeEqual(
@@ -114,40 +101,166 @@ async function isAuthorized(request, env) {
 
 async function adminAPI(request, env, url) {
 
-  // Only allow demonstration mode.
-
   if (env.DEMO_BOOKING !== "true") {
-
     return json({
       error: "Demo dashboard is disabled."
     }, 503);
-
   }
 
-  // Verify administrator credentials.
-
   if (!(await isAuthorized(request, env))) {
-
     return json({
       error: "Unauthorized administrator access."
     }, 401);
-
   }
 
   // ========================================
-  // ADMIN SESSION
+  // SESSION VERIFICATION
   // ========================================
 
   if (
     url.pathname === "/api/admin/session" &&
     request.method === "GET"
   ) {
-
     return json({
       success: true,
       role: "administrator"
     });
+  }
 
+  // ========================================
+  // ADMIN DENTIST DIRECTORY
+  // ========================================
+
+  if (
+    url.pathname === "/api/admin/dentists" &&
+    request.method === "GET"
+  ) {
+    const [dentists, services, schedules, blocked] =
+      await Promise.all([
+
+        env.DB.prepare(`
+          SELECT *
+          FROM dentists
+          ORDER BY full_name
+        `).all(),
+
+        env.DB.prepare(`
+          SELECT *
+          FROM dentist_services
+          ORDER BY dentist_id, service
+        `).all(),
+
+        env.DB.prepare(`
+          SELECT *
+          FROM dentist_schedules
+          ORDER BY dentist_id, day_of_week
+        `).all(),
+
+        env.DB.prepare(`
+          SELECT *
+          FROM dentist_unavailable_dates
+          ORDER BY unavailable_date
+        `).all()
+
+      ]);
+
+    return json({
+      success: true,
+
+      dentists: dentists.results.map(d => ({
+        ...d,
+
+        services: services.results
+          .filter(s => s.dentist_id === d.id)
+          .map(s => s.service),
+
+        schedules: schedules.results
+          .filter(s => s.dentist_id === d.id),
+
+        unavailable_dates: blocked.results
+          .filter(b => b.dentist_id === d.id)
+      }))
+    });
+  }
+
+  // ========================================
+  // PROTECTED DENTIST SCHEDULE
+  // ========================================
+
+  if (
+    url.pathname === "/api/admin/schedule" &&
+    request.method === "GET"
+  ) {
+    const date = url.searchParams.get("date");
+
+    if (
+      !date ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date)
+    ) {
+      return json({
+        error: "Select a valid date."
+      }, 400);
+    }
+
+    const parsed = new Date(
+      date + "T00:00:00Z"
+    );
+
+    if (
+      Number.isNaN(parsed.getTime()) ||
+      parsed.toISOString().slice(0, 10) !== date
+    ) {
+      return json({
+        error: "Invalid date."
+      }, 400);
+    }
+
+    const [dentists, schedules, appointments, blocked] =
+      await Promise.all([
+
+        env.DB.prepare(`
+          SELECT id, full_name, specialty, is_active
+          FROM dentists
+          ORDER BY full_name
+        `).all(),
+
+        env.DB.prepare(`
+          SELECT *
+          FROM dentist_schedules
+          WHERE day_of_week = ?
+            AND is_available = 1
+        `).bind(parsed.getUTCDay()).all(),
+
+        env.DB.prepare(`
+          SELECT
+            a.id,
+            a.dentist_id,
+            a.full_name,
+            a.service,
+            a.preferred_date,
+            a.preferred_time,
+            a.status
+          FROM appointments AS a
+          WHERE a.preferred_date = ?
+          ORDER BY a.preferred_time
+        `).bind(date).all(),
+
+        env.DB.prepare(`
+          SELECT dentist_id, reason
+          FROM dentist_unavailable_dates
+          WHERE unavailable_date = ?
+        `).bind(date).all()
+
+      ]);
+
+    return json({
+      success: true,
+      date,
+      dentists: dentists.results,
+      schedules: schedules.results,
+      appointments: appointments.results,
+      unavailable_dates: blocked.results
+    });
   }
 
   // ========================================
@@ -158,19 +271,31 @@ async function adminAPI(request, env, url) {
     url.pathname === "/api/admin/appointments" &&
     request.method === "GET"
   ) {
-
     const result = await env.DB.prepare(`
       SELECT
-        id,
-        full_name,
-        email,
-        service,
-        preferred_date,
-        preferred_time,
-        status,
-        created_at
-      FROM appointments
-      ORDER BY created_at DESC
+        a.id,
+        a.full_name,
+        a.email,
+        a.service,
+        a.dentist_id,
+
+        COALESCE(
+          d.full_name,
+          'Unassigned'
+        ) AS dentist_name,
+
+        a.preferred_date,
+        a.preferred_time,
+        a.status,
+        a.created_at
+
+      FROM appointments AS a
+
+      LEFT JOIN dentists AS d
+        ON d.id = a.dentist_id
+
+      ORDER BY a.created_at DESC
+
       LIMIT 500
     `).all();
 
@@ -178,7 +303,6 @@ async function adminAPI(request, env, url) {
       success: true,
       appointments: result.results
     });
-
   }
 
   // ========================================
@@ -189,11 +313,8 @@ async function adminAPI(request, env, url) {
     url.pathname === "/api/admin/stats" &&
     request.method === "GET"
   ) {
-
     const result = await env.DB.prepare(`
-      SELECT
-        status,
-        COUNT(*) AS total
+      SELECT status, COUNT(*) AS total
       FROM appointments
       GROUP BY status
     `).all();
@@ -209,26 +330,20 @@ async function adminAPI(request, env, url) {
     };
 
     for (const row of result.results) {
-
       if (statuses.includes(row.status)) {
-
         stats[row.status] = Number(row.total);
-
         stats.total += Number(row.total);
-
       }
-
     }
 
     return json({
       success: true,
       stats
     });
-
   }
 
   // ========================================
-  // UPDATE APPOINTMENT ROUTE
+  // UPDATE APPOINTMENT
   // ========================================
 
   const match = url.pathname.match(
@@ -237,42 +352,30 @@ async function adminAPI(request, env, url) {
 
   if (match && request.method === "PATCH") {
 
-    // ========================================
-    // REQUEST SECURITY
-    // ========================================
-
     if (
       request.headers.get("Origin") !== url.origin
     ) {
-
       return json({
         error: "Invalid request origin."
       }, 403);
-
     }
 
     const raw = await request.text();
 
     if (raw.length > 4096) {
-
       return json({
         error: "Request too large."
       }, 413);
-
     }
 
     let body;
 
     try {
-
       body = JSON.parse(raw);
-
     } catch {
-
       return json({
         error: "Invalid JSON."
       }, 400);
-
     }
 
     if (
@@ -280,22 +383,18 @@ async function adminAPI(request, env, url) {
       typeof body !== "object" ||
       Array.isArray(body)
     ) {
-
       return json({
         error: "Invalid request."
       }, 400);
-
     }
 
     const id = match[1];
 
-    // ========================================
-    // FIND EXISTING APPOINTMENT
-    // ========================================
-
     const existing = await env.DB.prepare(`
       SELECT
         id,
+        service,
+        dentist_id,
         status,
         preferred_date,
         preferred_time
@@ -304,100 +403,124 @@ async function adminAPI(request, env, url) {
     `).bind(id).first();
 
     if (!existing) {
-
       return json({
         error: "Appointment not found."
       }, 404);
-
     }
 
     const status = body.status;
 
-    // ========================================
-    // VALIDATE STATUS
-    // ========================================
-
     if (!statuses.includes(status)) {
-
       return json({
         error: "Invalid appointment status."
       }, 400);
-
     }
 
     if (
       !transitions[existing.status]?.includes(status)
     ) {
-
       return json({
         error: "This status change is not allowed."
       }, 409);
-
     }
-
-    // ========================================
-    // PREPARE APPOINTMENT SCHEDULE
-    // ========================================
 
     let date = existing.preferred_date;
-
     let time = existing.preferred_time;
+    let dentistId = existing.dentist_id;
 
     if (status === "rescheduled") {
-
       date = body.preferred_date;
-
       time = body.preferred_time;
-
     }
 
-    // ========================================
-    // APPOINTMENT AVAILABILITY VALIDATION
-    // ========================================
-
-    if (
+    const requiresAvailability =
       status === "approved" ||
-      status === "rescheduled"
-    ) {
+      status === "rescheduled";
 
-      // Validate clinic operating days,
-      // appointment hours, booking window
-      // and past appointment times.
+    if (requiresAvailability) {
+
+      // Allow reassignment when approving
+      // or rescheduling an appointment.
+
+      if (body.dentist_id !== undefined) {
+        dentistId = body.dentist_id;
+      }
+
+      if (
+        !validDentistId(dentistId) ||
+        dentistId === "dentist-legacy"
+      ) {
+        return json({
+          error: "Assign an active dentist first."
+        }, 400);
+      }
 
       const error = validateSlot(date, time);
 
       if (error) {
-
-        return json({
-          error
-        }, 400);
-
+        return json({ error }, 400);
       }
 
-      // Check whether another approved
-      // appointment already occupies the slot.
+      const eligible = await dentistSlotAllowed(
+        env.DB,
+        dentistId,
+        existing.service,
+        date,
+        time
+      );
+
+      if (!eligible) {
+        return json({
+          error:
+            "The dentist is unavailable or does not provide this service."
+        }, 409);
+      }
 
       const booked = await slotIsBooked(
         env.DB,
+        dentistId,
         date,
         time,
         id
       );
 
       if (booked) {
-
         return json({
           error:
-            "This time slot is already occupied. Please choose another appointment time."
+            "The selected dentist's appointment slot is unavailable."
         }, 409);
-
       }
-
     }
 
     // ========================================
-    // ATOMIC DATABASE UPDATE
+    // ATOMIC UPDATE
     // ========================================
+
+    const availabilitySQL = requiresAvailability
+      ? `
+          AND ${ELIGIBLE_SLOT_SQL}
+          AND ${FREE_SLOT_SQL}
+        `
+      : "";
+
+    const availabilityParams =
+      requiresAvailability
+        ? [
+            ...eligibleSlotParams(
+              dentistId,
+              existing.service,
+              date,
+              time
+            ),
+
+            ...freeSlotParams(
+              dentistId,
+              date,
+              time,
+              id
+            )
+          ]
+        : [];
 
     let result;
 
@@ -405,93 +528,58 @@ async function adminAPI(request, env, url) {
 
       result = await env.DB.prepare(`
         UPDATE appointments
+
         SET
           status = ?,
+          dentist_id = ?,
           preferred_date = ?,
           preferred_time = ?
-        WHERE id = ?
 
+        WHERE id = ?
           AND status = ?
+          AND dentist_id IS ?
           AND preferred_date = ?
           AND preferred_time = ?
+          AND service = ?
 
-          AND (
-            ? NOT IN ('approved', 'rescheduled')
-
-            OR NOT EXISTS (
-
-              SELECT 1
-              FROM appointments AS occupied
-
-              WHERE occupied.preferred_date = ?
-                AND occupied.preferred_time = ?
-                AND occupied.status = 'approved'
-                AND occupied.id != ?
-
-            )
-          )
+          ${availabilitySQL}
 
       `).bind(
-
-        // New appointment values
-
         status,
+        dentistId,
         date,
         time,
-
-        // Appointment reference
-
         id,
-
-        // Verify existing record has not changed
-
         existing.status,
+        existing.dentist_id,
         existing.preferred_date,
         existing.preferred_time,
+        existing.service,
 
-        // Final availability check
-
-        status,
-        date,
-        time,
-        id
+        ...availabilityParams
 
       ).run();
 
     } catch (error) {
 
-      // Handle database unique-index violations.
-
-      const message = String(
-        error?.message || error
-      );
-
       if (
-        /UNIQUE constraint failed/i.test(message)
+        /UNIQUE constraint failed/i.test(
+          String(error?.message || error)
+        )
       ) {
-
         return json({
-          error:
-            "This appointment slot has already been reserved. Please select another time."
+          error: "This appointment slot is already reserved."
         }, 409);
-
       }
 
       throw error;
-
     }
 
-    // ========================================
-    // VERIFY SUCCESSFUL UPDATE
-    // ========================================
-
     if (result.meta.changes !== 1) {
-
       return json({
         error:
-          "The appointment or its availability has changed. Refresh and try again."
+          "The appointment or availability changed. Refresh and try again."
       }, 409);
-
     }
 
     return json({
@@ -499,40 +587,30 @@ async function adminAPI(request, env, url) {
       message: "Appointment updated successfully.",
       id,
       status,
+      dentist_id: dentistId,
       preferred_date: date,
       preferred_time: time
     });
-
   }
-
-  // ========================================
-  // UNKNOWN ADMIN ENDPOINT
-  // ========================================
 
   return json({
     error: "Admin endpoint not found."
   }, 404);
-
 }
 
 // ========================================
-// MAIN CLOUDFLARE WORKER
+// MAIN WORKER ROUTER
 // ========================================
 
 export default {
-
   async fetch(request, env, ctx) {
 
     const url = new URL(request.url);
-
-    // Route protected administrator requests
-    // to the admin API.
 
     if (
       url.pathname === "/api/admin" ||
       url.pathname.startsWith("/api/admin/")
     ) {
-
       try {
 
         return await adminAPI(
@@ -541,31 +619,19 @@ export default {
           url
         );
 
-      } catch (error) {
-
-        console.error(
-          "Admin operation failed."
-        );
+      } catch {
+        console.error("Admin operation failed.");
 
         return json({
-          error:
-            "Unable to complete admin operation."
+          error: "Unable to complete admin operation."
         }, 500);
-
       }
-
     }
-
-    // Preserve the existing public website,
-    // health endpoint, availability endpoint
-    // and appointment submission API.
 
     return publicWorker.fetch(
       request,
       env,
       ctx
     );
-
   }
-
 };

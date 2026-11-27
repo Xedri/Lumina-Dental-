@@ -3,9 +3,15 @@ import {
   SERVICES,
   validateDate,
   validateSlot,
+  validDentistId,
+  getDentists,
   getAvailableSlots,
   manilaNow,
-  maximumDate
+  maximumDate,
+  ELIGIBLE_SLOT_SQL,
+  FREE_SLOT_SQL,
+  eligibleSlotParams,
+  freeSlotParams
 } from "./booking-rules.js";
 
 function json(data, status = 200) {
@@ -29,9 +35,7 @@ export default {
     if (url.pathname === "/api/health") {
       try {
         await env.DB.prepare(`
-          SELECT id
-          FROM appointments
-          LIMIT 1
+          SELECT id FROM appointments LIMIT 1
         `).first();
 
         return json({
@@ -48,78 +52,144 @@ export default {
       }
     }
 
-    // ========================================
-    // GET AVAILABLE APPOINTMENT TIMES
-    // ========================================
+    try {
 
-    if (url.pathname === "/api/availability") {
-      if (request.method !== "GET") {
+      // ========================================
+      // PUBLIC DENTIST DIRECTORY
+      // ========================================
+
+      if (url.pathname === "/api/dentists") {
+
+        if (request.method !== "GET") {
+          return json({
+            error: "Method not allowed."
+          }, 405);
+        }
+
+        const service =
+          url.searchParams.get("service") || "";
+
+        if (
+          service &&
+          !SERVICES.includes(service)
+        ) {
+          return json({
+            error: "Invalid dental service."
+          }, 400);
+        }
+
+        const dentists = await getDentists(
+          env.DB,
+          service
+        );
+
         return json({
-          error: "Method not allowed."
-        }, 405);
+          success: true,
+          dentists
+        });
       }
 
-      if (env.DEMO_BOOKING !== "true") {
-        return json({
-          error: "Demo bookings are disabled."
-        }, 503);
-      }
+      // ========================================
+      // DENTIST-SPECIFIC AVAILABILITY
+      // ========================================
 
-      const date = url.searchParams.get("date");
+      if (url.pathname === "/api/availability") {
 
-      const error = validateDate(date);
+        if (request.method !== "GET") {
+          return json({
+            error: "Method not allowed."
+          }, 405);
+        }
 
-      if (error) {
-        return json({ error }, 400);
-      }
+        if (env.DEMO_BOOKING !== "true") {
+          return json({
+            error: "Demo bookings are disabled."
+          }, 503);
+        }
 
-      try {
+        const date = url.searchParams.get("date");
+
+        const dentistId =
+          url.searchParams.get("dentist_id");
+
+        const service =
+          url.searchParams.get("service");
+
+        const error = validateDate(date);
+
+        if (error) {
+          return json({ error }, 400);
+        }
+
+        if (
+          !validDentistId(dentistId) ||
+          !SERVICES.includes(service)
+        ) {
+          return json({
+            error: "Select a valid dentist and service."
+          }, 400);
+        }
+
+        const dentist = await env.DB.prepare(`
+          SELECT d.id
+          FROM dentists AS d
+          JOIN dentist_services AS ds
+            ON ds.dentist_id = d.id
+          WHERE d.id = ?
+            AND d.is_active = 1
+            AND ds.service = ?
+        `).bind(dentistId, service).first();
+
+        if (!dentist) {
+          return json({
+            error: "Dentist unavailable for this service."
+          }, 404);
+        }
+
         const slots = await getAvailableSlots(
           env.DB,
+          dentistId,
+          service,
           date
         );
 
         return json({
           success: true,
+          dentist_id: dentistId,
+          service,
           date,
           today: manilaNow().date,
           maximum_date: maximumDate(),
           slots
         });
-
-      } catch {
-        return json({
-          error: "Unable to retrieve availability."
-        }, 500);
-      }
-    }
-
-    // ========================================
-    // SUBMIT APPOINTMENT REQUEST
-    // ========================================
-
-    if (url.pathname === "/api/appointments") {
-      if (request.method !== "POST") {
-        return json({
-          error: "Method not allowed."
-        }, 405);
       }
 
-      if (env.DEMO_BOOKING !== "true") {
-        return json({
-          error: "Appointment submissions are disabled."
-        }, 503);
-      }
+      // ========================================
+      // SUBMIT APPOINTMENT
+      // ========================================
 
-      if (
-        request.headers.get("Origin") !== url.origin
-      ) {
-        return json({
-          error: "Invalid request origin."
-        }, 403);
-      }
+      if (url.pathname === "/api/appointments") {
 
-      try {
+        if (request.method !== "POST") {
+          return json({
+            error: "Method not allowed."
+          }, 405);
+        }
+
+        if (env.DEMO_BOOKING !== "true") {
+          return json({
+            error: "Demo bookings are disabled."
+          }, 503);
+        }
+
+        if (
+          request.headers.get("Origin") !== url.origin
+        ) {
+          return json({
+            error: "Invalid request origin."
+          }, 403);
+        }
+
         const raw = await request.text();
 
         if (raw.length > 4096) {
@@ -138,7 +208,11 @@ export default {
           }, 400);
         }
 
-        if (!data || typeof data !== "object") {
+        if (
+          !data ||
+          typeof data !== "object" ||
+          Array.isArray(data)
+        ) {
           return json({
             error: "Invalid request."
           }, 400);
@@ -153,10 +227,11 @@ export default {
         const email = read("email");
         const phone = read("phone");
         const service = read("service");
-        const preferred_date = read("preferred_date");
-        const preferred_time = read("preferred_time");
+        const dentistId = read("dentist_id");
+        const date = read("preferred_date");
+        const time = read("preferred_time");
 
-        // Demo information only.
+        // Fictional information only.
 
         if (
           !/^Demo Patient(?: [0-9]{1,6})?$/.test(full_name) ||
@@ -164,20 +239,20 @@ export default {
           phone !== ""
         ) {
           return json({
-            error: "Use fictional demonstration details only."
+            error: "Use fictional demo information only."
           }, 400);
         }
 
-        if (!SERVICES.includes(service)) {
+        if (
+          !SERVICES.includes(service) ||
+          !validDentistId(dentistId)
+        ) {
           return json({
-            error: "Invalid dental service."
+            error: "Invalid dentist or dental service."
           }, 400);
         }
 
-        const error = validateSlot(
-          preferred_date,
-          preferred_time
-        );
+        const error = validateSlot(date, time);
 
         if (error) {
           return json({ error }, 400);
@@ -185,8 +260,12 @@ export default {
 
         const id = crypto.randomUUID();
 
-        // Insert only if the slot is still available
-        // and the same active request does not exist.
+        // Atomic submission:
+        // 1. Check dentist eligibility.
+        // 2. Check operating schedule.
+        // 3. Check unavailable dates.
+        // 4. Check approved appointments.
+        // 5. Reject identical active requests.
 
         const result = await env.DB.prepare(`
           INSERT INTO appointments (
@@ -195,22 +274,23 @@ export default {
             email,
             phone,
             service,
+            dentist_id,
             preferred_date,
             preferred_time,
             status
           )
-          SELECT ?, ?, ?, ?, ?, ?, ?, 'pending'
-          WHERE NOT EXISTS (
-            SELECT 1
-            FROM appointments
-            WHERE preferred_date = ?
-              AND preferred_time = ?
-              AND status = 'approved'
-          )
+
+          SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'pending'
+
+          WHERE ${ELIGIBLE_SLOT_SQL}
+
+          AND ${FREE_SLOT_SQL}
+
           AND NOT EXISTS (
             SELECT 1
             FROM appointments
             WHERE email = ?
+              AND dentist_id = ?
               AND service = ?
               AND preferred_date = ?
               AND preferred_time = ?
@@ -226,22 +306,35 @@ export default {
           email,
           phone,
           service,
-          preferred_date,
-          preferred_time,
+          dentistId,
+          date,
+          time,
 
-          preferred_date,
-          preferred_time,
+          ...eligibleSlotParams(
+            dentistId,
+            service,
+            date,
+            time
+          ),
+
+          ...freeSlotParams(
+            dentistId,
+            date,
+            time
+          ),
 
           email,
+          dentistId,
           service,
-          preferred_date,
-          preferred_time
+          date,
+          time
+
         ).run();
 
         if (result.meta.changes !== 1) {
           return json({
             error:
-              "This time is already booked or an identical active request exists. Please choose another time."
+              "This appointment is unavailable or an identical active request already exists."
           }, 409);
         }
 
@@ -249,26 +342,27 @@ export default {
           success: true,
           message: "Appointment request submitted.",
           appointment_id: id,
+          dentist_id: dentistId,
           status: "pending"
         }, 201);
-
-      } catch {
-        console.error("Appointment submission failed.");
-
-        return json({
-          error: "Unable to submit appointment."
-        }, 500);
       }
-    }
 
-    // ========================================
-    // UNKNOWN API ROUTE
-    // ========================================
+      // ========================================
+      // UNKNOWN PUBLIC API
+      // ========================================
 
-    if (url.pathname.startsWith("/api/")) {
+      if (url.pathname.startsWith("/api/")) {
+        return json({
+          error: "Endpoint not found."
+        }, 404);
+      }
+
+    } catch {
+      console.error("Public API operation failed.");
+
       return json({
-        error: "Endpoint not found."
-      }, 404);
+        error: "Unable to complete request."
+      }, 500);
     }
 
     return env.ASSETS.fetch(request);
