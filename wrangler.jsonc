@@ -3,6 +3,8 @@
   "name": "lumina-dental",
   "compatibility_date": "2026-11-27",
   "workers_dev": true,
+  "vars": {
+  "DEMO_BOOKING": "true"},
   "main": "worker.js",
   "assets": {
     "directory": "./dist",
