@@ -1,0 +1,530 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta name="robots" content="noindex, nofollow">
+
+    <meta
+        http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'"
+    >
+
+    <title>Appointment Calendar | Lumina Dental</title>
+
+    <link rel="stylesheet" href="/calendar.css">
+
+    <script src="/calendar.js" defer></script>
+
+</head>
+
+<body>
+
+    <!-- ADMINISTRATOR LOGIN -->
+
+    <section id="login-screen" class="login-screen">
+
+        <div class="login-card">
+
+            <div class="brand">
+                Lumina<span>.</span>
+            </div>
+
+            <p class="eyebrow">
+                CLINIC MANAGEMENT
+            </p>
+
+            <h1>Appointment calendar</h1>
+
+            <p class="muted">
+                Enter your private administrator access key.
+            </p>
+
+            <form id="login-form">
+
+                <label for="access-key">
+                    Administrator access key
+                </label>
+
+                <input
+                    id="access-key"
+                    type="password"
+                    autocomplete="current-password"
+                    placeholder="Enter your access key"
+                    required
+                >
+
+                <button
+                    id="login-button"
+                    class="primary"
+                    type="submit"
+                >
+                    Sign in
+                </button>
+
+            </form>
+
+            <p id="login-message" role="alert"></p>
+
+            <a href="/admin.html">
+                Return to administration
+            </a>
+
+            <p class="login-note">
+                Restricted demonstration administration.
+            </p>
+
+        </div>
+
+    </section>
+
+    <!-- MAIN DASHBOARD -->
+
+    <div id="dashboard" class="dashboard" hidden>
+
+        <aside class="sidebar">
+
+            <div>
+
+                <div class="brand">
+                    Lumina<span>.</span>
+                </div>
+
+                <p class="eyebrow">
+                    CLINIC MANAGEMENT
+                </p>
+
+            </div>
+
+            <nav>
+
+                <p class="nav-heading">
+                    WORKSPACE
+                </p>
+
+                <a href="/admin.html">
+                    Overview &amp; appointments
+                </a>
+
+                <a
+                    href="/calendar.html"
+                    class="active"
+                    aria-current="page"
+                >
+                    Calendar
+                </a>
+
+                <a href="/dentists-admin.html">
+                    Dentists
+                </a>
+
+                <a href="/">
+                    View website ↗
+                </a>
+
+            </nav>
+
+            <div class="sidebar-bottom">
+
+                <p>Administrator</p>
+
+                <button id="logout">
+                    Sign out
+                </button>
+
+            </div>
+
+        </aside>
+
+        <main class="workspace">
+
+            <header class="page-header">
+
+                <div>
+
+                    <p class="eyebrow">
+                        LUMINA DENTAL STUDIO
+                    </p>
+
+                    <h1>Appointment calendar</h1>
+
+                    <p class="muted">
+                        Manage appointments and practitioner availability.
+                    </p>
+
+                </div>
+
+                <button id="refresh">
+                    Refresh calendar
+                </button>
+
+            </header>
+
+            <!-- STATISTICS -->
+
+            <section class="stats-grid">
+
+                <article class="stat-card">
+
+                    <p>Total appointments</p>
+
+                    <strong id="stat-total">0</strong>
+
+                    <small>Selected period</small>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p>Approved</p>
+
+                    <strong id="stat-approved">0</strong>
+
+                    <small>Confirmed appointments</small>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p>Pending</p>
+
+                    <strong id="stat-pending">0</strong>
+
+                    <small>Awaiting approval</small>
+
+                </article>
+
+                <article class="stat-card">
+
+                    <p>Rescheduled</p>
+
+                    <strong id="stat-rescheduled">0</strong>
+
+                    <small>Updated appointment requests</small>
+
+                </article>
+
+            </section>
+
+            <p class="muted stats-caption">
+
+                Statistics reflect the selected period
+                and filters. All times use Asia/Manila.
+
+            </p>
+
+            <!-- CALENDAR -->
+
+            <section class="panel">
+
+                <div class="filter-bar">
+
+                    <label>
+
+                        Dentist
+
+                        <select id="dentist-filter">
+
+                            <option value="all">
+                                All dentists
+                            </option>
+
+                        </select>
+
+                    </label>
+
+                    <label>
+
+                        Appointment status
+
+                        <select id="status-filter">
+
+                            <option value="all">
+                                All statuses
+                            </option>
+
+                            <option value="approved">
+                                Approved
+                            </option>
+
+                            <option value="pending">
+                                Pending
+                            </option>
+
+                            <option value="rescheduled">
+                                Rescheduled
+                            </option>
+
+                            <option value="completed">
+                                Completed
+                            </option>
+
+                            <option value="cancelled">
+                                Cancelled
+                            </option>
+
+                            <option value="declined">
+                                Declined
+                            </option>
+
+                        </select>
+
+                    </label>
+
+                    <div class="view-switch">
+
+                        <button
+                            type="button"
+                            data-view="month"
+                            class="active"
+                            aria-pressed="true"
+                        >
+                            Month
+                        </button>
+
+                        <button
+                            type="button"
+                            data-view="week"
+                            aria-pressed="false"
+                        >
+                            Week
+                        </button>
+
+                        <button
+                            type="button"
+                            data-view="day"
+                            aria-pressed="false"
+                        >
+                            Day
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div class="calendar-toolbar">
+
+                    <div class="navigation">
+
+                        <button
+                            id="previous"
+                            aria-label="Previous calendar period"
+                        >
+                            ‹
+                        </button>
+
+                        <button id="today">
+                            Today
+                        </button>
+
+                        <button
+                            id="next"
+                            aria-label="Next calendar period"
+                        >
+                            ›
+                        </button>
+
+                    </div>
+
+                    <h2 id="calendar-title">
+                        Calendar
+                    </h2>
+
+                    <input
+                        id="jump-date"
+                        type="date"
+                        aria-label="Jump to date"
+                        min="1900-01-01"
+                        max="2100-12-31"
+                    >
+
+                </div>
+
+                <p
+                    id="calendar-message"
+                    role="status"
+                ></p>
+
+                <div class="calendar-scroll">
+
+                    <div id="calendar-grid"></div>
+
+                </div>
+
+                <div class="legend">
+
+                    <span class="status approved">
+                        Approved
+                    </span>
+
+                    <span class="status pending">
+                        Pending
+                    </span>
+
+                    <span class="status rescheduled">
+                        Rescheduled
+                    </span>
+
+                    <span class="status completed">
+                        Completed
+                    </span>
+
+                    <span class="status cancelled">
+                        Cancelled
+                    </span>
+
+                    <span class="status declined">
+                        Declined
+                    </span>
+
+                </div>
+
+            </section>
+
+            <!-- DAILY AGENDA -->
+
+            <section class="panel day-panel">
+
+                <p class="eyebrow">
+                    DAILY AGENDA
+                </p>
+
+                <h2 id="selected-date-title">
+                    Selected date
+                </h2>
+
+                <div id="day-appointments"></div>
+
+            </section>
+
+            <!-- PRACTITIONER AVAILABILITY -->
+
+            <section class="panel day-panel">
+
+                <h2>Practitioner availability</h2>
+
+                <p class="muted">
+                    Working schedules and leave for the selected date.
+                </p>
+
+                <div id="day-schedules"></div>
+
+            </section>
+
+            <footer>
+
+                Lumina Dental Studio —
+                Demonstration system.
+                Do not store real patient information.
+
+            </footer>
+
+        </main>
+
+    </div>
+
+    <!-- APPOINTMENT DETAILS DIALOG -->
+
+    <dialog
+        id="appointment-dialog"
+        aria-labelledby="appointment-dialog-title"
+    >
+
+        <div class="dialog-header">
+
+            <h2 id="appointment-dialog-title">
+                Appointment details
+            </h2>
+
+            <button
+                id="close-dialog"
+                aria-label="Close appointment details"
+                type="button"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <div id="appointment-details"></div>
+
+        <div id="appointment-actions"></div>
+
+        <!-- RESCHEDULE FORM -->
+
+        <form id="reschedule-form" hidden>
+
+            <h3>Reschedule appointment</h3>
+
+            <label for="new-dentist">
+                Assigned dentist
+            </label>
+
+            <select id="new-dentist" required></select>
+
+            <label for="new-date">
+                New date
+            </label>
+
+            <input
+                id="new-date"
+                type="date"
+                required
+            >
+
+            <button
+                id="check-availability"
+                type="button"
+            >
+                Check availability
+            </button>
+
+            <label for="new-time">
+                Available time
+            </label>
+
+            <select id="new-time" required disabled>
+
+                <option value="">
+                    Check availability first
+                </option>
+
+            </select>
+
+            <p class="muted">
+
+                Rescheduling changes the appointment
+                status to rescheduled. Administrator
+                approval is required again.
+
+            </p>
+
+            <button
+                id="save-reschedule"
+                type="submit"
+                class="primary"
+                disabled
+            >
+                Confirm reschedule
+            </button>
+
+        </form>
+
+        <p
+            id="dialog-message"
+            role="alert"
+        ></p>
+
+    </dialog>
+
+</body>
+
+</html>

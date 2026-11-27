@@ -1,0 +1,1022 @@
+
+/* ========================================
+   LUMINA INTERACTIVE CALENDAR
+======================================== */
+
+:root {
+    --primary: #108b83;
+    --primary-dark: #08746d;
+    --sidebar: #103b3a;
+    --background: #f2f6f6;
+    --surface: #ffffff;
+    --text: #101c2c;
+    --muted: #64748b;
+    --border: #dce8e6;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+button,
+input,
+select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: white;
+    color: var(--text);
+    padding: 10px 15px;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+button:hover {
+    background: #edf8f6;
+    border-color: var(--primary);
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible {
+    outline: 3px solid #46a9a1;
+    outline-offset: 3px;
+}
+
+.primary {
+    background: var(--primary-dark);
+    color: white;
+    border-color: var(--primary-dark);
+}
+
+.primary:hover {
+    background: #065e59;
+    color: white;
+}
+
+a {
+    color: var(--primary-dark);
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+h1,
+h2,
+h3,
+p {
+    margin-top: 0;
+}
+
+h1 {
+    font-size: 32px;
+    line-height: 1.2;
+    margin-bottom: 12px;
+}
+
+h2 {
+    font-size: 22px;
+    line-height: 1.3;
+}
+
+h3 {
+    font-size: 15px;
+}
+
+.muted {
+    color: var(--muted);
+}
+
+.eyebrow {
+    color: var(--primary-dark);
+    font-size: 10px;
+    letter-spacing: 2px;
+    font-weight: 700;
+}
+
+.brand {
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1.2;
+}
+
+.brand span {
+    color: #35b9ad;
+}
+
+/* ========================================
+   FORM ELEMENTS
+======================================== */
+
+form {
+    display: grid;
+    gap: 12px;
+}
+
+label {
+    display: block;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+input,
+select {
+    width: 100%;
+    background: #f9fbfb;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px 12px;
+    color: var(--text);
+}
+
+/* ========================================
+   LOGIN SCREEN
+======================================== */
+
+.login-screen {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+
+    background:
+        radial-gradient(
+            circle at top right,
+            #ccece7,
+            transparent 50%
+        ),
+        var(--background);
+}
+
+.login-card {
+    width: min(100%, 440px);
+    background: white;
+    padding: 40px;
+    border: 1px solid var(--border);
+    border-radius: 22px;
+
+    box-shadow:
+        0 20px 60px rgba(16, 59, 58, .08);
+}
+
+.login-card h1 {
+    font-size: 25px;
+}
+
+.login-card .eyebrow {
+    margin: 10px 0 32px;
+}
+
+.login-note {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 24px 0 0;
+}
+
+#login-message {
+    margin: 16px 0;
+    color: #b91c1c;
+    font-size: 13px;
+}
+
+/* ========================================
+   DASHBOARD LAYOUT
+======================================== */
+
+.dashboard {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+}
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+
+    padding: 32px 20px;
+
+    background: var(--sidebar);
+    color: white;
+
+    position: sticky;
+    top: 0;
+
+    height: 100vh;
+    overflow-y: auto;
+}
+
+.sidebar .eyebrow,
+.nav-heading {
+    color: #a8d9d4;
+    letter-spacing: 1.8px;
+    font-size: 10px;
+}
+
+.sidebar nav {
+    display: grid;
+    gap: 7px;
+}
+
+.sidebar a,
+.sidebar button {
+    display: block;
+    width: 100%;
+    padding: 14px;
+
+    border: 0;
+
+    color: white;
+    background: transparent;
+
+    text-align: left;
+    font-weight: 400;
+
+    border-radius: 8px;
+}
+
+.sidebar a.active,
+.sidebar a:hover,
+.sidebar button:hover {
+    background: rgba(255, 255, 255, .12);
+    text-decoration: none;
+}
+
+.sidebar-bottom {
+    margin-top: auto;
+    padding-top: 18px;
+
+    border-top:
+        1px solid rgba(255, 255, 255, .15);
+}
+
+.workspace {
+    padding: 36px;
+    min-width: 0;
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+
+    margin-bottom: 20px;
+}
+
+/* ========================================
+   STATISTICS
+======================================== */
+
+.stats-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+
+    gap: 14px;
+}
+
+.stat-card {
+    padding: 20px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+}
+
+.stat-card p {
+    color: var(--muted);
+    margin-bottom: 10px;
+}
+
+.stat-card strong {
+    display: block;
+    font-size: 34px;
+    margin-bottom: 6px;
+}
+
+.stat-card small {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+#stat-approved {
+    color: #08754d;
+}
+
+#stat-pending {
+    color: #946000;
+}
+
+#stat-rescheduled {
+    color: #315eb0;
+}
+
+.stats-caption {
+    font-size: 12px;
+    margin: 12px 0 25px;
+}
+
+/* ========================================
+   MAIN PANELS
+======================================== */
+
+.panel {
+    background: white;
+    padding: 24px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+}
+
+.filter-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    flex-wrap: wrap;
+
+    padding-bottom: 22px;
+
+    border-bottom:
+        1px solid var(--border);
+}
+
+.filter-bar label {
+    flex: 1;
+    min-width: 150px;
+}
+
+.filter-bar select {
+    margin-top: 6px;
+}
+
+.view-switch {
+    display: flex;
+    gap: 3px;
+    background: #edf3f2;
+    padding: 4px;
+    border-radius: 10px;
+}
+
+.view-switch button {
+    border-color: transparent;
+    background: transparent;
+    font-size: 12px;
+}
+
+.view-switch button.active {
+    background: var(--primary-dark);
+    color: white;
+}
+
+/* ========================================
+   CALENDAR TOOLBAR
+======================================== */
+
+.calendar-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+
+    margin: 22px 0 10px;
+}
+
+.calendar-toolbar h2 {
+    margin: 0;
+}
+
+.navigation {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+#previous,
+#next {
+    font-size: 20px;
+    line-height: 1;
+}
+
+#jump-date {
+    width: auto;
+    max-width: 100%;
+}
+
+#calendar-message {
+    color: var(--primary-dark);
+    font-size: 13px;
+    margin: 12px 0;
+}
+
+/* ========================================
+   MONTH AND WEEK CALENDAR
+======================================== */
+
+.calendar-scroll {
+    overflow-x: auto;
+}
+
+.month-grid,
+.week-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(7, minmax(0, 1fr));
+
+    gap: 1px;
+
+    background: var(--border);
+
+    border: 1px solid var(--border);
+    border-radius: 10px;
+
+    overflow: hidden;
+
+    min-width: 650px;
+}
+
+.weekday-heading {
+    padding: 12px 4px;
+
+    text-align: center;
+
+    background: #edf4f3;
+    color: var(--muted);
+
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.calendar-cell {
+    min-width: 0;
+    min-height: 125px;
+
+    background: white;
+
+    padding: 7px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.week-grid .calendar-cell {
+    min-height: 350px;
+}
+
+.calendar-cell.outside-month {
+    background: #f6f8f8;
+}
+
+.calendar-cell.selected-day {
+    box-shadow:
+        inset 0 0 0 2px var(--primary);
+
+    background: #f3faf8;
+}
+
+.date-button {
+    align-self: flex-start;
+
+    padding: 4px 8px;
+
+    font-size: 12px;
+
+    border: none;
+
+    background: transparent;
+}
+
+.today .date-button {
+    background: var(--primary-dark);
+    color: white;
+    border-radius: 50%;
+}
+
+.outside-month .date-button {
+    color: #64748b;
+}
+
+.calendar-event {
+    display: block;
+
+    width: 100%;
+
+    text-align: left;
+
+    padding: 6px 7px;
+
+    border: none;
+    border-left: 3px solid currentColor;
+    border-radius: 4px;
+
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.4;
+
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.calendar-event:hover {
+    filter: brightness(.94);
+}
+
+.more-events {
+    border: 0;
+
+    padding: 3px;
+
+    background: transparent;
+
+    color: var(--primary-dark);
+
+    font-size: 10px;
+    text-align: left;
+}
+
+.leave-indicator {
+    color: #9b3434;
+    background: #fff0f0;
+
+    border-radius: 4px;
+
+    padding: 3px 5px;
+
+    font-size: 10px;
+}
+
+/* ========================================
+   APPOINTMENT STATUS COLORS
+======================================== */
+
+.status {
+    display: inline-block;
+
+    padding: 5px 9px;
+
+    border-radius: 6px;
+
+    font-size: 11px;
+    font-weight: 600;
+
+    width: fit-content;
+}
+
+.approved {
+    background: #dff3e9;
+    color: #08754d;
+}
+
+.pending {
+    background: #fff1ce;
+    color: #8a5800;
+}
+
+.rescheduled {
+    background: #e6efff;
+    color: #315eb0;
+}
+
+.completed {
+    background: #ede9fe;
+    color: #5b3c9b;
+}
+
+.cancelled {
+    background: #edf0f2;
+    color: #526172;
+}
+
+.declined {
+    background: #fee5e5;
+    color: #ad2727;
+}
+
+.unknown {
+    background: #edf0f2;
+    color: #526172;
+}
+
+.calendar-event.approved:hover {
+    background: #dff3e9;
+}
+
+.calendar-event.pending:hover {
+    background: #fff1ce;
+}
+
+.calendar-event.rescheduled:hover {
+    background: #e6efff;
+}
+
+.calendar-event.completed:hover {
+    background: #ede9fe;
+}
+
+.calendar-event.cancelled:hover {
+    background: #edf0f2;
+}
+
+.calendar-event.declined:hover {
+    background: #fee5e5;
+}
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    padding-top: 20px;
+}
+
+/* ========================================
+   DAILY TIMELINE
+======================================== */
+
+.day-grid {
+    display: grid;
+    gap: 0;
+}
+
+.timeline-row {
+    display: grid;
+
+    grid-template-columns:
+        85px minmax(0, 1fr);
+
+    gap: 15px;
+
+    padding: 12px 0;
+
+    border-bottom:
+        1px solid var(--border);
+}
+
+.timeline-row > strong {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.timeline-events {
+    display: grid;
+    gap: 6px;
+}
+
+.timeline-events .calendar-event {
+    padding: 10px;
+    font-size: 12px;
+    white-space: normal;
+}
+
+/* ========================================
+   DAILY AGENDA
+======================================== */
+
+.day-panel {
+    margin-top: 24px;
+}
+
+.agenda-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+
+    padding: 17px 0;
+
+    border-bottom:
+        1px solid var(--border);
+}
+
+.agenda-time {
+    width: 80px;
+
+    flex-shrink: 0;
+
+    color: var(--primary-dark);
+}
+
+.agenda-info {
+    flex: 1;
+    min-width: 0;
+
+    overflow-wrap: anywhere;
+}
+
+.agenda-info h3,
+.agenda-info p {
+    margin-bottom: 3px;
+}
+
+.agenda-actions {
+    display: grid;
+    gap: 8px;
+    justify-items: end;
+}
+
+.agenda-actions button {
+    font-size: 12px;
+}
+
+.empty-state {
+    padding: 28px;
+
+    background: #f8fbfa;
+    color: var(--muted);
+
+    border:
+        1px dashed var(--border);
+
+    border-radius: 10px;
+
+    text-align: center;
+}
+
+/* ========================================
+   PRACTITIONER SCHEDULES
+======================================== */
+
+.schedule-card {
+    display: flex;
+
+    align-items: flex-start;
+    justify-content: space-between;
+
+    gap: 20px;
+
+    padding: 18px 0;
+
+    border-bottom:
+        1px solid var(--border);
+}
+
+.schedule-card h3,
+.schedule-card p {
+    margin-bottom: 5px;
+}
+
+.schedule-info {
+    flex: 1;
+}
+
+.schedule-card > div {
+    overflow-wrap: anywhere;
+}
+
+/* ========================================
+   APPOINTMENT DETAILS DIALOG
+======================================== */
+
+dialog {
+    width: min(92vw, 560px);
+    max-height: 90vh;
+
+    overflow-y: auto;
+
+    border: 1px solid var(--border);
+    border-radius: 16px;
+
+    background: white;
+    color: var(--text);
+
+    padding: 28px;
+
+    box-shadow:
+        0 20px 60px rgba(0, 0, 0, .18);
+}
+
+dialog::backdrop {
+    background: rgba(10, 25, 30, .58);
+}
+
+.dialog-header {
+    display: flex;
+
+    justify-content: space-between;
+    align-items: center;
+
+    gap: 15px;
+
+    margin-bottom: 20px;
+}
+
+.dialog-header h2 {
+    margin: 0;
+}
+
+#close-dialog {
+    font-size: 20px;
+    padding: 4px 12px;
+}
+
+.detail-row {
+    display: flex;
+
+    justify-content: space-between;
+    align-items: flex-start;
+
+    gap: 20px;
+
+    padding: 9px 0;
+
+    border-bottom:
+        1px solid var(--border);
+}
+
+.detail-row strong {
+    text-align: right;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+#appointment-details > .status {
+    margin-top: 14px;
+}
+
+#appointment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    margin: 20px 0;
+}
+
+#reschedule-form {
+    background: #f5faf9;
+
+    padding: 20px;
+
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+#dialog-message {
+    margin: 15px 0 0;
+
+    color: #8f3a16;
+
+    font-size: 13px;
+}
+
+footer {
+    padding: 30px 0 5px;
+
+    color: var(--muted);
+
+    font-size: 12px;
+
+    text-align: center;
+}
+
+/* ========================================
+   RESPONSIVE DESIGN
+======================================== */
+
+@media (max-width: 1100px) {
+
+    .dashboard {
+        grid-template-columns:
+            190px minmax(0, 1fr);
+    }
+
+    .workspace {
+        padding: 24px;
+    }
+
+    .stats-grid {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 700px) {
+
+    .dashboard {
+        display: block;
+    }
+
+    .sidebar {
+        position: static;
+
+        height: auto;
+
+        gap: 12px;
+
+        padding: 20px;
+    }
+
+    .sidebar nav {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .nav-heading {
+        grid-column: 1 / -1;
+    }
+
+    .sidebar-bottom {
+        margin-top: 0;
+    }
+
+    .workspace {
+        padding: 15px;
+    }
+
+    h1 {
+        font-size: 25px;
+    }
+
+    h2 {
+        font-size: 19px;
+    }
+
+    .panel {
+        padding: 14px;
+    }
+
+    .filter-bar label {
+        min-width: 130px;
+    }
+
+    .view-switch {
+        width: 100%;
+    }
+
+    .view-switch button {
+        flex: 1;
+    }
+
+    .calendar-toolbar {
+        align-items: flex-start;
+    }
+
+    .stat-card {
+        padding: 15px;
+    }
+
+    .stat-card strong {
+        font-size: 28px;
+    }
+
+    .agenda-row {
+        flex-wrap: wrap;
+    }
+
+    .agenda-actions {
+        width: 100%;
+
+        display: flex;
+
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .schedule-card {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .login-card {
+        padding: 28px;
+    }
+
+    dialog {
+        padding: 18px;
+    }
+
+    .timeline-row {
+        grid-template-columns:
+            65px minmax(0, 1fr);
+
+        gap: 7px;
+    }
+
+}
