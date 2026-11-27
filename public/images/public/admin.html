@@ -1,0 +1,361 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <meta name="robots" content="noindex, nofollow">
+
+  <meta name="referrer" content="no-referrer">
+
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self';
+        script-src 'self';
+        style-src 'self';
+        connect-src 'self';
+        object-src 'none';
+        base-uri 'none';
+        form-action 'self'">
+
+  <title>Lumina Dental | Administration</title>
+
+  <link rel="stylesheet" href="/admin.css">
+
+  <script src="/admin.js" defer></script>
+</head>
+
+<body>
+
+  <!-- ADMIN LOGIN -->
+
+  <section id="login-screen" class="login-screen">
+
+    <div class="login-card">
+
+      <div class="logo">
+        Lumina<span>.</span>
+      </div>
+
+      <small>CLINIC MANAGEMENT</small>
+
+      <h1>Welcome back.</h1>
+
+      <p>
+        Enter your private administrator access key.
+      </p>
+
+      <form id="login-form">
+
+        <label for="access-key">
+          Administrator access key
+        </label>
+
+        <input
+          id="access-key"
+          type="password"
+          autocomplete="off"
+          minlength="64"
+          maxlength="64"
+          required
+          placeholder="Enter your access key">
+
+        <button id="login-button"
+                type="submit"
+                class="primary">
+          Sign in
+        </button>
+
+      </form>
+
+      <p id="login-message"
+         class="message"
+         role="alert"></p>
+
+      <a class="back-link" href="/">
+        ← Return to clinic website
+      </a>
+
+      <p class="muted">
+        Restricted demonstration administration.
+      </p>
+
+    </div>
+
+  </section>
+
+  <!-- ADMIN DASHBOARD -->
+
+  <div id="dashboard" class="dashboard" hidden>
+
+    <aside class="sidebar">
+
+      <div class="logo">
+        Lumina<span>.</span>
+      </div>
+
+      <small>CLINIC MANAGEMENT</small>
+
+      <div class="nav-title">
+        WORKSPACE
+      </div>
+
+      <nav aria-label="Admin navigation">
+
+        <button class="nav-button active"
+                data-view="overview">
+          Overview
+        </button>
+
+        <button class="nav-button"
+                data-view="appointments">
+          Appointments
+        </button>
+
+        <button class="nav-button"
+                data-view="schedule">
+          Schedule
+        </button>
+
+        <a class="nav-button" href="/">
+          View website ↗
+        </a>
+
+      </nav>
+
+      <div class="sidebar-bottom">
+
+        <p>Administrator</p>
+
+        <button id="logout"
+                class="nav-button">
+          Sign out
+        </button>
+
+      </div>
+
+    </aside>
+
+    <main class="workspace">
+
+      <header class="topbar">
+
+        <div>
+
+          <span class="eyebrow">
+            LUMINA DENTAL STUDIO
+          </span>
+
+          <h1 id="page-title">
+            Clinic overview
+          </h1>
+
+          <p>
+            Manage your clinic's demonstration
+            appointment requests.
+          </p>
+
+        </div>
+
+        <button id="refresh"
+                class="secondary">
+          Refresh data
+        </button>
+
+      </header>
+
+      <div id="dashboard-message"
+           role="status"
+           class="message"></div>
+
+      <!-- STATISTICS -->
+
+      <section id="overview-panel">
+
+        <div class="stats-grid">
+
+          <article class="stat-card">
+
+            <span>Total requests</span>
+
+            <strong id="stat-total">0</strong>
+
+            <small>All appointment requests</small>
+
+          </article>
+
+          <article class="stat-card pending">
+
+            <span>Pending</span>
+
+            <strong id="stat-pending">0</strong>
+
+            <small>Awaiting review</small>
+
+          </article>
+
+          <article class="stat-card approved">
+
+            <span>Approved</span>
+
+            <strong id="stat-approved">0</strong>
+
+            <small>Accepted requests</small>
+
+          </article>
+
+          <article class="stat-card declined">
+
+            <span>Declined</span>
+
+            <strong id="stat-declined">0</strong>
+
+            <small>Declined requests</small>
+
+          </article>
+
+        </div>
+
+      </section>
+
+      <!-- APPOINTMENTS -->
+
+      <section id="appointments-panel"
+               class="panel">
+
+        <div class="panel-heading">
+
+          <div>
+            <h2>Appointment requests</h2>
+            <p id="record-count">0 records</p>
+          </div>
+
+          <div class="filters">
+
+            <input
+              id="search"
+              type="search"
+              aria-label="Search appointments"
+              placeholder="Search appointments...">
+
+            <select id="status-filter"
+                    aria-label="Filter by status">
+
+              <option value="">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="declined">Declined</option>
+              <option value="rescheduled">Rescheduled</option>
+              <option value="completed">Completed</option>
+              <option value="cancelled">Cancelled</option>
+
+            </select>
+
+          </div>
+
+        </div>
+
+        <div class="table-scroll">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>Patient</th>
+                <th>Service</th>
+                <th>Date & time</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+
+            <tbody id="appointment-rows"></tbody>
+
+          </table>
+
+        </div>
+
+      </section>
+
+      <!-- SCHEDULE -->
+
+      <section id="schedule-panel"
+               class="panel"
+               hidden>
+
+        <h2>Appointment schedule</h2>
+
+        <p>
+          Requests grouped by their preferred date.
+          Availability is not automatically verified.
+        </p>
+
+        <div id="schedule-list"></div>
+
+      </section>
+
+      <footer>
+        Lumina Dental Studio — Demonstration system.
+        Do not store real patient information.
+      </footer>
+
+    </main>
+
+  </div>
+
+  <!-- RESCHEDULING MODAL -->
+
+  <dialog id="reschedule-dialog">
+
+    <form id="reschedule-form">
+
+      <h2>Reschedule appointment</h2>
+
+      <label for="new-date">
+        New appointment date
+      </label>
+
+      <input id="new-date"
+             type="date"
+             required>
+
+      <label for="new-time">
+        New appointment time
+      </label>
+
+      <select id="new-time" required>
+
+        <option value="09:00">9:00 AM</option>
+        <option value="10:00">10:00 AM</option>
+        <option value="11:00">11:00 AM</option>
+        <option value="13:00">1:00 PM</option>
+        <option value="14:00">2:00 PM</option>
+        <option value="15:00">3:00 PM</option>
+        <option value="16:00">4:00 PM</option>
+        <option value="17:00">5:00 PM</option>
+
+      </select>
+
+      <div class="dialog-actions">
+
+        <button type="button"
+                id="close-dialog"
+                class="secondary">
+          Cancel
+        </button>
+
+        <button type="submit"
+                class="primary">
+          Save schedule
+        </button>
+
+      </div>
+
+    </form>
+
+  </dialog>
+
+</body>
+</html>
