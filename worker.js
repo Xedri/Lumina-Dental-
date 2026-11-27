@@ -5,6 +5,8 @@ import {
   dentistAdminAPI
 } from "./dentist-admin.js";
 
+import { calendarAPI } from "./calendar-api.js";
+
 import {
   validateSlot,
   validDentistId,
@@ -124,6 +126,13 @@ async function adminAPI(request, env, url) {
     }, 401);
   }
 
+  // ========================================
+// PROTECTED INTERACTIVE CALENDAR
+// ========================================
+
+if (url.pathname === "/api/admin/calendar") {
+  return calendarAPI(request, env, url);
+}
   // ========================================
   // DENTIST MANAGEMENT MODULE
   // ========================================
