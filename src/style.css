@@ -530,3 +530,9 @@
   }
 }
 
+.booking-panel .dentist-details,
+.booking-panel .dentist-details strong,
+.booking-panel .dentist-details small {
+    text-align: middle;
+    align-items: flex-start;
+}
