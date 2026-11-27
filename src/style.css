@@ -207,3 +207,152 @@
   opacity: 0.7;
   cursor: wait;
 }
+
+/* ========================================
+   APPOINTMENT AVAILABILITY
+======================================== */
+
+.availability-panel {
+  padding: 24px;
+  background: #f8fbfb;
+  border: 1px solid #dce8e6;
+  border-radius: 16px;
+}
+
+.availability-panel h3 {
+  margin: 0 0 10px;
+  color: #101c2c;
+  font-size: 18px;
+}
+
+.availability-panel p {
+  font-size: 14px;
+  margin: 10px 0 18px;
+}
+
+.available-count {
+  color: #08746d !important;
+  font-weight: 600;
+}
+
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.booking-panel .time-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 78px;
+  background: #ffffff;
+  border: 1px solid #a7d5d0;
+  border-radius: 10px;
+  padding: 14px 8px;
+  color: #08746d;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.booking-panel .time-slot small {
+  color: #64748b;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.booking-panel .time-slot:hover {
+  background: #eaf6f4;
+  transform: translateY(-2px);
+}
+
+.booking-panel .time-slot.selected {
+  background: #108b83;
+  color: white;
+  border-color: #108b83;
+}
+
+.booking-panel .time-slot.selected small {
+  color: white;
+}
+
+.booking-panel .time-slot.occupied {
+  background: #edf0f2;
+  border-color: #e0e5e8;
+  color: #87939c;
+  cursor: not-allowed;
+  opacity: 1;
+  transform: none;
+}
+
+.slot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.slot-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #64748b;
+}
+
+.slot-legend i {
+  width: 12px;
+  height: 12px;
+  display: inline-block;
+  border-radius: 3px;
+}
+
+.legend-available {
+  background: white;
+  border: 1px solid #108b83;
+}
+
+.legend-selected {
+  background: #108b83;
+}
+
+.legend-occupied {
+  background: #dce3e7;
+}
+
+.booking-panel .refresh-slots {
+  background: transparent;
+  color: #08746d;
+  border: 1px solid #dce8e6;
+  font-size: 12px;
+  padding: 10px;
+  margin-top: 20px;
+  width: 100%;
+}
+
+.booking-panel .refresh-slots:hover {
+  background: #eaf6f4;
+}
+
+.booking-panel button:disabled {
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .slot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .availability-panel {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booking-panel .time-slot:hover {
+    transform: none;
+  }
+}

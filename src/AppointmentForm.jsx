@@ -1,9 +1,9 @@
 
-import React, { useState, useRef } from "react";
-
-// ========================================
-// AVAILABLE DENTAL SERVICES
-// ========================================
+import React, {
+  useState,
+  useEffect,
+  useRef
+} from "react";
 
 const services = [
   "Preventive care",
@@ -14,45 +14,42 @@ const services = [
   "Dental consultation"
 ];
 
-// ========================================
-// APPOINTMENT TIME OPTIONS
-// ========================================
-
-const times = [
-  "09:00",
-  "10:00",
-  "11:00",
-  "13:00",
-  "14:00",
-  "15:00",
-  "16:00",
-  "17:00"
-];
-
-// ========================================
-// PHILIPPINE DATE
-// ========================================
-
 function getToday() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Manila",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).formatToParts(new Date());
+  const parts = new Intl.DateTimeFormat(
+    "en-CA",
+    {
+      timeZone: "Asia/Manila",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }
+  ).formatToParts(new Date());
 
   const get = type =>
-    parts.find(part => part.type === type)?.value;
+    parts.find(p => p.type === type)?.value;
 
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
-// ========================================
-// AUTOMATIC SERVICE SELECTION
-// ========================================
+function getMaximumDate() {
+  const date = new Date(
+    getToday() + "T00:00:00Z"
+  );
 
-function getInitialForm() {
-  const selectedService = new URLSearchParams(
+  date.setUTCDate(date.getUTCDate() + 60);
+
+  return date.toISOString().slice(0, 10);
+}
+
+function formatTime(time) {
+  const [hour, minute] = time.split(":").map(Number);
+
+  return `${hour % 12 || 12}:${String(minute)
+    .padStart(2, "0")} ${hour >= 12 ? "PM" : "AM"}`;
+}
+
+function initialForm() {
+  const selected = new URLSearchParams(
     window.location.search
   ).get("service");
 
@@ -60,180 +57,262 @@ function getInitialForm() {
     full_name: "Demo Patient",
     email: "demo@example.com",
     phone: "",
-    service: services.includes(selectedService)
-      ? selectedService
+    service: services.includes(selected)
+      ? selected
       : "",
     preferred_date: "",
     preferred_time: ""
   };
 }
 
-// ========================================
-// APPOINTMENT FORM COMPONENT
-// ========================================
+async function readResponse(response) {
+  const type =
+    response.headers.get("content-type") || "";
+
+  if (!type.includes("application/json")) {
+    throw new Error(
+      "API unavailable. Please use the live Cloudflare website."
+    );
+  }
+
+  const data = await response.json();
+
+  if (!response.ok || !data.success) {
+    const error = new Error(
+      data.error || "Request failed."
+    );
+
+    error.status = response.status;
+
+    throw error;
+  }
+
+  return data;
+}
 
 export default function AppointmentForm() {
 
-  const [form, setForm] = useState(getInitialForm);
+  const [form, setForm] = useState(initialForm);
+
+  const [slots, setSlots] = useState([]);
+
+  const [checking, setChecking] = useState(false);
 
   const [loading, setLoading] = useState(false);
 
   const [error, setError] = useState("");
 
+  const [availabilityError, setAvailabilityError] =
+    useState("");
+
   const [result, setResult] = useState(null);
+
+  const [refresh, setRefresh] = useState(0);
 
   const submitting = useRef(false);
 
-  const today = getToday();
+  // ========================================
+  // LOAD DATE AVAILABILITY
+  // ========================================
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    setSlots([]);
+    setAvailabilityError("");
+
+    if (!form.preferred_date) {
+      setChecking(false);
+      return;
+    }
+
+    setChecking(true);
+
+    async function loadAvailability() {
+      try {
+        const response = await fetch(
+          "/api/availability?date=" +
+          encodeURIComponent(form.preferred_date),
+          {
+            signal: controller.signal,
+            cache: "no-store"
+          }
+        );
+
+        const data = await readResponse(response);
+
+        if (!controller.signal.aborted) {
+          setSlots(data.slots);
+        }
+
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setAvailabilityError(err.message);
+        }
+
+      } finally {
+        if (!controller.signal.aborted) {
+          setChecking(false);
+        }
+      }
+    }
+
+    loadAvailability();
+
+    return () => controller.abort();
+
+  }, [form.preferred_date, refresh]);
 
   // ========================================
-  // HANDLE INPUT CHANGES
+  // HANDLE FORM CHANGES
   // ========================================
 
   function handleChange(event) {
-
     const { name, value } = event.target;
+
+    setError("");
+
+    if (name === "preferred_date") {
+      setSlots([]);
+      setChecking(Boolean(value));
+      setAvailabilityError("");
+    }
 
     setForm(previous => ({
       ...previous,
-      [name]: value
+      [name]: value,
+      ...(name === "preferred_date"
+        ? { preferred_time: "" }
+        : {})
+    }));
+  }
+
+  function selectTime(time) {
+    if (loading || checking) return;
+
+    const available = slots.some(
+      slot =>
+        slot.time === time &&
+        slot.available
+    );
+
+    if (!available) return;
+
+    setForm(previous => ({
+      ...previous,
+      preferred_time: time
     }));
 
     setError("");
   }
 
   // ========================================
-  // FORMAT TIME FOR DISPLAY
-  // ========================================
-
-  function formatTime(time) {
-
-    const [hour, minute] = time.split(":").map(Number);
-
-    const period = hour >= 12 ? "PM" : "AM";
-
-    const displayHour = hour % 12 || 12;
-
-    return `${displayHour}:${String(minute).padStart(2, "0")} ${period}`;
-  }
-
-  // ========================================
-  // RESET APPOINTMENT FORM
-  // ========================================
-
-  function resetForm() {
-
-    setForm(getInitialForm());
-
-    setError("");
-
-    setResult(null);
-  }
-
-  // ========================================
-  // SUBMIT APPOINTMENT TO CLOUDFLARE D1
+  // SUBMIT APPOINTMENT
   // ========================================
 
   async function handleSubmit(event) {
-
     event.preventDefault();
 
     if (submitting.current) return;
 
-    setError("");
-    setResult(null);
-
-    // Validate selected service
-
     if (!services.includes(form.service)) {
-
       setError("Please select a dental service.");
-
       return;
     }
 
-    // Validate preferred date
+    if (checking || availabilityError) {
+      setError("Please check availability first.");
+      return;
+    }
 
     if (
       !form.preferred_date ||
-      form.preferred_date < getToday()
+      form.preferred_date < getToday() ||
+      form.preferred_date > getMaximumDate()
     ) {
-
       setError("Please select a valid appointment date.");
-
       return;
     }
 
-    // Validate preferred time
-
-    if (!times.includes(form.preferred_time)) {
-
-      setError("Please select an appointment time.");
-
+    if (!slots.some(
+      slot =>
+        slot.time === form.preferred_time &&
+        slot.available
+    )) {
+      setError("Please select an available time.");
       return;
     }
 
     submitting.current = true;
 
     setLoading(true);
+    setError("");
 
     try {
+      const response = await fetch(
+        "/api/appointments",
+        {
+          method: "POST",
 
-      const response = await fetch("/api/appointments", {
+          headers: {
+            "Content-Type": "application/json"
+          },
 
-        method: "POST",
+          body: JSON.stringify(form)
+        }
+      );
 
-        headers: {
-          "Content-Type": "application/json"
-        },
-
-        body: JSON.stringify(form)
-      });
-
-      const contentType =
-        response.headers.get("content-type") || "";
-
-      if (!contentType.includes("application/json")) {
-
-        throw new Error(
-          "The appointment API is unavailable. " +
-          "Please test using the deployed Cloudflare website."
-        );
-      }
-
-      const data = await response.json();
-
-      if (!response.ok || !data.success) {
-
-        throw new Error(
-          data.error || "Unable to submit appointment."
-        );
-      }
+      const data = await readResponse(response);
 
       setResult(data);
 
     } catch (err) {
+      setError(err.message);
 
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong. Please try again."
-      );
+      if (err.status === 409) {
+        setForm(previous => ({
+          ...previous,
+          preferred_time: ""
+        }));
+
+        setSlots([]);
+        setChecking(true);
+        setRefresh(previous => previous + 1);
+      }
 
     } finally {
-
-      submitting.current = false;
-
       setLoading(false);
+      submitting.current = false;
     }
   }
 
+  function resetForm() {
+    setForm(initialForm());
+    setSlots([]);
+    setResult(null);
+    setError("");
+    setAvailabilityError("");
+  }
+
+  const selectedAvailable = slots.some(
+    slot =>
+      slot.time === form.preferred_time &&
+      slot.available
+  );
+
+  const canSubmit =
+    Boolean(form.service) &&
+    Boolean(form.preferred_date) &&
+    selectedAvailable &&
+    !checking &&
+    !loading &&
+    !availabilityError;
+
   // ========================================
-  // APPOINTMENT INTERFACE
+  // RENDER APPOINTMENT FORM
   // ========================================
 
   return (
-
     <section className="booking-panel">
 
       <span className="booking-eyebrow">
@@ -243,61 +322,49 @@ export default function AppointmentForm() {
       <h2>Book your visit.</h2>
 
       <p>
-        Choose your preferred service, date and time.
-        All requests are subject to clinic approval.
+        Select a dental service and choose
+        an available appointment time.
       </p>
 
-      {/* Demo notice */}
-
       <div className="booking-notice">
-
         <strong>Demonstration mode</strong>
 
         <p>
-          This is a fictional dental clinic website.
-          Use demonstration information only.
-          Do not submit real patient or medical information.
+          This fictional clinic accepts demo
+          requests only. Do not enter real
+          patient information.
         </p>
-
       </div>
 
       {result ? (
 
-        // ========================================
-        // SUCCESS MESSAGE
-        // ========================================
+        <div className="booking-success" role="status">
 
-        <div
-          className="booking-success"
-          role="status"
-        >
-
-          <h3>
-            Request submitted successfully!
-          </h3>
+          <h3>Request submitted successfully!</h3>
 
           <p>
-            Your demonstration appointment request
-            has been saved to the database.
+            Your appointment request has been saved.
           </p>
 
           <hr />
 
           <p>
-            <strong>Patient:</strong> {form.full_name}
+            <strong>Patient:</strong>{" "}
+            {form.full_name}
           </p>
 
           <p>
-            <strong>Service:</strong> {form.service}
+            <strong>Service:</strong>{" "}
+            {form.service}
           </p>
 
           <p>
-            <strong>Preferred date:</strong>{" "}
+            <strong>Date:</strong>{" "}
             {form.preferred_date}
           </p>
 
           <p>
-            <strong>Preferred time:</strong>{" "}
+            <strong>Time:</strong>{" "}
             {formatTime(form.preferred_time)}
           </p>
 
@@ -305,35 +372,27 @@ export default function AppointmentForm() {
             <strong>Status:</strong> Pending approval
           </p>
 
-          <small>Appointment reference:</small>
+          <small>Appointment reference</small>
 
           <p className="booking-reference">
-
             {result.appointment_id}
-
           </p>
 
           <p>
-            This is an appointment request,
-            not a confirmed booking.
+            Your time slot is not reserved
+            until the clinic approves your request.
           </p>
 
           <button
             type="button"
             onClick={resetForm}
           >
-
             Submit another request
-
           </button>
 
         </div>
 
       ) : (
-
-        // ========================================
-        // APPOINTMENT FORM
-        // ========================================
 
         <form
           className="booking-form"
@@ -341,42 +400,26 @@ export default function AppointmentForm() {
           aria-busy={loading}
         >
 
-          {/* Patient name */}
-
           <label>
-
             Full name
 
             <input
-              type="text"
-              name="full_name"
               value={form.full_name}
               readOnly
-              required
             />
-
           </label>
 
-          {/* Email address */}
-
           <label>
-
             Email address
 
             <input
               type="email"
-              name="email"
               value={form.email}
               readOnly
-              required
             />
-
           </label>
 
-          {/* Dental service */}
-
           <label>
-
             Dental service
 
             <select
@@ -386,118 +429,183 @@ export default function AppointmentForm() {
               disabled={loading}
               required
             >
-
               <option value="">
                 Select a service
               </option>
 
               {services.map(service => (
-
                 <option
                   key={service}
                   value={service}
                 >
-
                   {service}
-
                 </option>
-
               ))}
-
             </select>
 
           </label>
 
-          <div className="booking-grid">
+          <label>
+            Preferred date
 
-            {/* Preferred date */}
+            <input
+              type="date"
+              name="preferred_date"
+              min={getToday()}
+              max={getMaximumDate()}
+              value={form.preferred_date}
+              onChange={handleChange}
+              disabled={loading}
+              required
+            />
 
-            <label>
+            <small>
+              Monday–Saturday.
+              Up to 60 days in advance.
+            </small>
+          </label>
 
-              Preferred date
+          <section className="availability-panel">
 
-              <input
-                type="date"
-                name="preferred_date"
-                min={today}
-                value={form.preferred_date}
-                onChange={handleChange}
-                disabled={loading}
-                required
-              />
+            <h3>Available appointment times</h3>
 
-            </label>
+            {!form.preferred_date && (
+              <p>
+                Select a date to check availability.
+              </p>
+            )}
 
-            {/* Preferred time */}
+            {checking && (
+              <p role="status">
+                Checking availability...
+              </p>
+            )}
 
-            <label>
-
-              Preferred time
-
-              <select
-                name="preferred_time"
-                value={form.preferred_time}
-                onChange={handleChange}
-                disabled={loading}
-                required
+            {availabilityError && (
+              <div
+                className="booking-error"
+                role="alert"
               >
+                {availabilityError}
+              </div>
+            )}
 
-                <option value="">
-                  Select time
-                </option>
+            {!checking &&
+             !availabilityError &&
+             slots.length > 0 && (
 
-                {times.map(time => (
+              <>
 
-                  <option
-                    key={time}
-                    value={time}
-                  >
+                <p className="available-count">
+                  {slots.filter(s => s.available).length}
+                  {" "}available time slots
+                </p>
 
-                    {formatTime(time)}
+                <div className="slot-grid">
 
-                  </option>
+                  {slots.map(slot => (
 
-                ))}
+                    <button
+                      type="button"
+                      key={slot.time}
+                      className={
+                        "time-slot" +
+                        (!slot.available
+                          ? " occupied"
+                          : "") +
+                        (form.preferred_time === slot.time
+                          ? " selected"
+                          : "")
+                      }
+                      disabled={!slot.available || loading}
+                      aria-pressed={
+                        form.preferred_time === slot.time
+                      }
+                      onClick={() => selectTime(slot.time)}
+                    >
 
-              </select>
+                      <strong>
+                        {formatTime(slot.time)}
+                      </strong>
 
-            </label>
+                      <small>
+                        {!slot.available
+                          ? "Unavailable"
+                          : form.preferred_time === slot.time
+                            ? "Selected"
+                            : "Available"}
+                      </small>
 
-          </div>
+                    </button>
 
-          {/* Error message */}
+                  ))}
+
+                </div>
+
+                <div className="slot-legend">
+
+                  <span>
+                    <i className="legend-available" />
+                    Available
+                  </span>
+
+                  <span>
+                    <i className="legend-selected" />
+                    Selected
+                  </span>
+
+                  <span>
+                    <i className="legend-occupied" />
+                    Unavailable
+                  </span>
+
+                </div>
+
+                <button
+                  type="button"
+                  className="refresh-slots"
+                  disabled={loading}
+                  onClick={() => {
+                    setForm(previous => ({
+                      ...previous,
+                      preferred_time: ""
+                    }));
+
+                    setChecking(true);
+                    setSlots([]);
+                    setRefresh(previous => previous + 1);
+                  }}
+                >
+                  Refresh availability
+                </button>
+
+              </>
+
+            )}
+
+          </section>
 
           {error && (
-
             <div
               className="booking-error"
               role="alert"
             >
-
               {error}
-
             </div>
-
           )}
-
-          {/* Submit button */}
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={!canSubmit}
           >
-
             {loading
               ? "Submitting appointment..."
               : "Request Appointment →"}
-
           </button>
 
           <small>
-
-            Appointment requests require clinic approval.
-            Selected times do not guarantee availability.
-
+            Appointment requests require approval.
+            Availability may change before confirmation.
           </small>
 
         </form>
@@ -505,6 +613,5 @@ export default function AppointmentForm() {
       )}
 
     </section>
-
   );
 }
