@@ -1,4 +1,6 @@
 
+import "./style.css";
+
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import AppointmentForm from "./AppointmentForm";
