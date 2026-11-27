@@ -1,0 +1,583 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta name="robots" content="noindex, nofollow">
+
+    <meta
+        http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' https:; base-uri 'none'; form-action 'self'; object-src 'none'"
+    >
+
+    <title>Dentist Management | Lumina Dental</title>
+
+    <link
+        rel="stylesheet"
+        href="/dentists-admin.css"
+    >
+
+    <script
+        src="/dentists-admin.js"
+        defer
+    ></script>
+
+</head>
+
+<body>
+
+    <!-- LOGIN SCREEN -->
+
+    <section id="login-screen" class="login-screen">
+
+        <div class="login-card">
+
+            <div class="brand">
+                Lumina<span>.</span>
+            </div>
+
+            <p class="eyebrow">CLINIC MANAGEMENT</p>
+
+            <h1>Dentist management</h1>
+
+            <p class="muted">
+                Enter your administrator access key.
+            </p>
+
+            <form id="login-form">
+
+                <label for="access-key">
+                    Administrator access key
+                </label>
+
+                <input
+                    id="access-key"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                >
+
+                <button
+                    id="login-button"
+                    type="submit"
+                    class="primary"
+                >
+                    Sign in
+                </button>
+
+            </form>
+
+            <p id="login-message" role="alert"></p>
+
+            <a href="/admin.html">
+                Return to appointment dashboard
+            </a>
+
+        </div>
+
+    </section>
+
+    <!-- DASHBOARD -->
+
+    <div id="dashboard" class="dashboard" hidden>
+
+        <aside class="sidebar">
+
+            <div>
+
+                <div class="brand">
+                    Lumina<span>.</span>
+                </div>
+
+                <p class="eyebrow">
+                    CLINIC MANAGEMENT
+                </p>
+
+            </div>
+
+            <nav>
+
+                <p class="nav-heading">WORKSPACE</p>
+
+                <a href="/admin.html">
+                    Appointment dashboard
+                </a>
+
+                <button
+                    class="nav-button active"
+                    data-view="dentists"
+                >
+                    Dentists
+                </button>
+
+                <button
+                    class="nav-button"
+                    data-view="reassign"
+                >
+                    Reassign appointments
+                </button>
+
+                <a href="/">
+                    View website
+                </a>
+
+            </nav>
+
+            <div class="sidebar-bottom">
+
+                <p>Administrator</p>
+
+                <button
+                    id="logout"
+                    class="nav-button"
+                >
+                    Sign out
+                </button>
+
+            </div>
+
+        </aside>
+
+        <main class="workspace">
+
+            <header class="page-header">
+
+                <div>
+
+                    <p class="eyebrow">
+                        LUMINA DENTAL STUDIO
+                    </p>
+
+                    <h1 id="page-title">
+                        Dentist management
+                    </h1>
+
+                    <p class="muted">
+                        Manage practitioners and clinic availability.
+                    </p>
+
+                </div>
+
+                <div class="header-actions">
+
+                    <button id="refresh">
+                        Refresh data
+                    </button>
+
+                    <button
+                        id="add-dentist"
+                        class="primary"
+                    >
+                        + Add dentist
+                    </button>
+
+                </div>
+
+            </header>
+
+            <p
+                id="dashboard-message"
+                class="message"
+                role="status"
+            ></p>
+
+            <!-- DENTIST MANAGEMENT -->
+
+            <section id="dentists-view">
+
+                <div class="stats-grid">
+
+                    <article class="stat-card">
+
+                        <p>Total practitioners</p>
+
+                        <strong id="total-dentists">
+                            0
+                        </strong>
+
+                    </article>
+
+                    <article class="stat-card">
+
+                        <p>Active dentists</p>
+
+                        <strong id="active-dentists">
+                            0
+                        </strong>
+
+                    </article>
+
+                    <article class="stat-card">
+
+                        <p>Inactive dentists</p>
+
+                        <strong id="inactive-dentists">
+                            0
+                        </strong>
+
+                    </article>
+
+                    <article class="stat-card">
+
+                        <p>On leave today</p>
+
+                        <strong id="leave-dentists">
+                            0
+                        </strong>
+
+                    </article>
+
+                </div>
+
+                <section class="panel">
+
+                    <div class="panel-header">
+
+                        <h2>Practitioners</h2>
+
+                        <input
+                            id="dentist-search"
+                            type="search"
+                            placeholder="Search dentists..."
+                            aria-label="Search dentists"
+                        >
+
+                    </div>
+
+                    <div
+                        id="dentist-list"
+                        class="dentist-grid"
+                    ></div>
+
+                </section>
+
+            </section>
+
+            <!-- REASSIGNMENT -->
+
+            <section
+                id="reassign-view"
+                class="panel"
+                hidden
+            >
+
+                <h2>Reassign appointments</h2>
+
+                <p class="muted">
+
+                    Transfer active appointments to
+                    eligible dentists without changing
+                    the appointment date or time.
+
+                </p>
+
+                <div
+                    id="appointment-list"
+                    class="appointment-list"
+                ></div>
+
+            </section>
+
+            <footer>
+
+                Lumina Dental Studio —
+                Demonstration system.
+                Do not store real patient information.
+
+            </footer>
+
+        </main>
+
+    </div>
+
+    <!-- PROFILE EDITOR -->
+
+    <dialog id="profile-dialog">
+
+        <form id="profile-form">
+
+            <div class="dialog-header">
+
+                <h2 id="profile-title">
+                    Edit dentist
+                </h2>
+
+                <button
+                    type="button"
+                    data-close="profile-dialog"
+                    aria-label="Close profile editor"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <label for="full-name">
+                Full name
+            </label>
+
+            <input
+                id="full-name"
+                maxlength="100"
+                required
+            >
+
+            <label for="specialty">
+                Specialty
+            </label>
+
+            <input
+                id="specialty"
+                maxlength="100"
+                required
+            >
+
+            <label for="description">
+                Description
+            </label>
+
+            <textarea
+                id="description"
+                maxlength="1000"
+                rows="4"
+            ></textarea>
+
+            <label for="image-url">
+                Profile image URL
+            </label>
+
+            <input
+                id="image-url"
+                type="url"
+                maxlength="500"
+                placeholder="https://..."
+            >
+
+            <label for="active-status">
+                Practitioner status
+            </label>
+
+            <select id="active-status">
+
+                <option value="1">
+                    Active
+                </option>
+
+                <option value="0">
+                    Inactive
+                </option>
+
+            </select>
+
+            <p class="muted">
+                New dentists require services and working
+                hours before patients can book them.
+            </p>
+
+            <button type="submit" class="primary">
+                Save dentist
+            </button>
+
+        </form>
+
+    </dialog>
+
+    <!-- SERVICES EDITOR -->
+
+    <dialog id="services-dialog">
+
+        <form id="services-form">
+
+            <div class="dialog-header">
+
+                <h2>Assign services</h2>
+
+                <button
+                    type="button"
+                    data-close="services-dialog"
+                    aria-label="Close service editor"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <p id="services-name" class="muted"></p>
+
+            <div
+                id="service-options"
+                class="service-options"
+            ></div>
+
+            <button type="submit" class="primary">
+                Save services
+            </button>
+
+        </form>
+
+    </dialog>
+
+    <!-- SCHEDULE EDITOR -->
+
+    <dialog
+        id="schedule-dialog"
+        class="wide-dialog"
+    >
+
+        <form id="schedule-form">
+
+            <div class="dialog-header">
+
+                <h2>Weekly working hours</h2>
+
+                <button
+                    type="button"
+                    data-close="schedule-dialog"
+                    aria-label="Close schedule editor"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <p id="schedule-name" class="muted"></p>
+
+            <p class="muted">
+                Appointment duration: 60 minutes.
+                Working hours use whole-hour times.
+            </p>
+
+            <div id="schedule-fields"></div>
+
+            <button type="submit" class="primary">
+                Save weekly schedule
+            </button>
+
+        </form>
+
+    </dialog>
+
+    <!-- LEAVE EDITOR -->
+
+    <dialog id="leave-dialog">
+
+        <div class="dialog-header">
+
+            <h2>Manage leave</h2>
+
+            <button
+                type="button"
+                data-close="leave-dialog"
+                aria-label="Close leave editor"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <p id="leave-name" class="muted"></p>
+
+        <form id="leave-form">
+
+            <label for="leave-date">
+                Unavailable date
+            </label>
+
+            <input
+                id="leave-date"
+                type="date"
+                required
+            >
+
+            <label for="leave-reason">
+                Reason
+            </label>
+
+            <input
+                id="leave-reason"
+                maxlength="200"
+                placeholder="Vacation, holiday, personal leave"
+            >
+
+            <button type="submit" class="primary">
+                Add leave date
+            </button>
+
+        </form>
+
+        <h3>Unavailable dates</h3>
+
+        <div id="leave-list"></div>
+
+    </dialog>
+
+    <!-- REASSIGNMENT EDITOR -->
+
+    <dialog id="reassign-dialog">
+
+        <form id="reassign-form">
+
+            <div class="dialog-header">
+
+                <h2>Reassign appointment</h2>
+
+                <button
+                    type="button"
+                    data-close="reassign-dialog"
+                    aria-label="Close reassignment editor"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <div id="reassign-summary"></div>
+
+            <label for="reassign-dentist">
+                New dentist
+            </label>
+
+            <select
+                id="reassign-dentist"
+                required
+            ></select>
+
+            <p class="muted">
+
+                The appointment date, time and
+                current status will be preserved.
+                The backend verifies availability.
+
+            </p>
+
+            <button
+                type="submit"
+                class="primary"
+            >
+                Confirm reassignment
+            </button>
+
+        </form>
+
+    </dialog>
+
+    <!-- GLOBAL NOTIFICATION -->
+
+    <div
+        id="toast"
+        class="toast"
+        role="status"
+        hidden
+    ></div>
+
+</body>
+
+</html>

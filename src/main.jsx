@@ -1,5 +1,4 @@
 
-import "./style.css";
 
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
@@ -670,6 +669,8 @@ function Footer() {
           <Link to="/appointment">
             Appointment demo
           </Link>
+
+          <a href="/staff/">Staff workspace</a>
 
           <p>
             Fictional appointment requests are stored
