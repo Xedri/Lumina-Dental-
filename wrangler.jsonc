@@ -1,9 +1,20 @@
+
 {
   "name": "lumina-dental",
   "compatibility_date": "2026-11-27",
   "workers_dev": true,
+  "main": "worker.js",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lumina-dental-db",
+      "database_id": "26177470-a776-4d84-8a49-c731f23a5b87"
+    }
+  ]
 }
