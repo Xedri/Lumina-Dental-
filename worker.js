@@ -6,6 +6,8 @@ import {
 } from "./dentist-admin.js";
 
 import { calendarAPI } from "./calendar-api.js";
+import { saveDentist } from "./dentist-management.js";
+import { notificationAPI, processNotifications } from "./notification-worker.js";
 
 import {
   validateSlot,
@@ -134,6 +136,18 @@ async function adminAPI(request, env, url) {
 if (url.pathname === "/api/admin/calendar") {
   return calendarAPI(request, env, url);
 }
+  if (url.pathname === "/api/admin/notifications") {
+    return notificationAPI(request, env, url);
+  }
+  if (url.pathname === "/api/admin/dentists" &&
+      ["POST", "PUT"].includes(request.method)) {
+    // The combined editor saves profile, services, shifts and blocked dates atomically.
+    // Preserve the legacy profile-only POST for the older dentist dashboard.
+    if (request.method === "PUT" ||
+        Array.isArray((await request.clone().json().catch(() => null))?.services)) {
+      return saveDentist(request, env.DB, url, json);
+    }
+  }
   // ========================================
   // DENTIST MANAGEMENT MODULE
   // ========================================
@@ -631,9 +645,17 @@ if (url.pathname === "/api/admin/calendar") {
 
 export default {
 
+  async scheduled(controller, env) {
+    await processNotifications(env);
+  },
+
   async fetch(request, env, ctx) {
 
     const url = new URL(request.url);
+    if (url.pathname === "/googlea47510c5a24824ef.html") {
+      url.pathname = "/googlea47510c5a24824ef";
+      return env.ASSETS.fetch(new Request(url, request));
+    }
 
     if (
       url.pathname === "/api/admin" ||

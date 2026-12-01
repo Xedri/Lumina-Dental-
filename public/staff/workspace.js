@@ -3,14 +3,25 @@ const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;",
 const services = ["Preventive care","Cosmetic dentistry","Orthodontics","Restorative care","Children’s dentistry","Dental consultation"];
 const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const actions = {pending:["approved","declined","rescheduled","cancelled"],approved:["completed","rescheduled","cancelled"],rescheduled:["approved","declined","rescheduled","cancelled"]};
-const titles = {team:"Dental team",schedule:"Daily schedule",appointments:"Appointments"};
+const titles = {team:"Dental team",schedule:"Daily schedule",appointments:"Appointments",notifications:"Notifications"};
+let notifications=[], notificationMode="preview";
 let token = "", current = "team", generation = 0, team = [], appointments = [], stats = {}, schedule, editing;
 const filters = {query:"",status:"",date:new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Manila"}).format(new Date())};
 const opt = (v,t,selected) => `<option value="${esc(v)}" ${v===selected?"selected":""}>${esc(t)}</option>`;
 const badge = s => `<span class="badge">${esc(s)}</span>`;
 const metric = (n,label) => `<div class="metric"><strong>${esc(n)}</strong><span>${label}</span></div>`;
 const empty = msg => `<p class="panel">${esc(msg)}</p>`;
-const avatar = name => `<span class="avatar" aria-hidden="true">${esc(name.replace(/^Dr\.?\s+/i,"").trim().split(/\s+/).filter((_,i,a)=>i===0||i===a.length-1).map(x=>x[0]).join(""))}</span>`;
+function avatar(dentist) {
+  const words = dentist.full_name.replace(/^Dr\.?\s+/i, "").trim().split(/\s+/);
+  const initials = words.filter((_, i) => i === 0 || i === words.length - 1).map(word => word[0]).join("");
+  const path = (dentist.image_url || "").trim();
+  const allowed = /^(https:\/\/|\/(?!\/))/i.test(path);
+  const photo = allowed ? `<img src="${esc(path)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : "";
+  return `<span class="avatar" aria-hidden="true">${esc(initials)}${photo}</span>`;
+}
+$("results").addEventListener("error", event => {
+  if (event.target.matches(".avatar img")) event.target.remove();
+}, true);
 const field = (title,name,value="",type="text",attrs="") => `<label>${title}<input type="${type}" name="${name}" value="${esc(value)}" ${attrs}></label>`;
 async function api(path, options={}) {
   const key = token;
@@ -38,7 +49,10 @@ async function load(tab=current) {
   document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-current",b.dataset.tab===tab?"page":"false"));
   $("tools").replaceChildren(); $("results").innerHTML=empty("Loading…");
   try {
-    if(tab==="schedule"){
+    if(tab==="notifications"){
+      const data=await api("notifications");if(seq!==generation)return;
+      notifications=data.notifications;notificationMode=data.mode;
+    } else if(tab==="schedule"){
       const data=await api("schedule?date="+encodeURIComponent(filters.date)); if(seq!==generation)return; schedule=data;
     } else {
       const [directory,list,counts]=await Promise.all([api("dentists"),tab==="appointments"?api("appointments"):null,tab==="appointments"?api("stats"):null]);
@@ -50,6 +64,11 @@ async function load(tab=current) {
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>load(b.dataset.tab));
 $("refresh").onclick=()=>load();
 function renderTools(){
+  if(current==="notifications"){
+    $("tools").innerHTML='<div class="bar"><p>Mode: '+esc(notificationMode)+' · Latest 100 queued messages</p><button id="process-notifications" class="primary">Process due messages</button></div>';
+    $("process-notifications").onclick=async e=>{const button=e.currentTarget;button.disabled=true;try{await api("notifications",{method:"POST"});if(current==="notifications"&&token)await load("notifications");}catch(err){$("notice").textContent=err.message;}finally{button.disabled=false;}};
+    return;
+  }
   let controls;
   if(current==="schedule")controls=field("Clinic date · Manila","date",filters.date,"date",'id="date" required');
   else controls=field(current==="team"?"Find a dentist":"Find a patient or dentist","query",filters.query,"search",'id="query"')+
@@ -61,12 +80,16 @@ function renderTools(){
   if($("add"))$("add").onclick=()=>dentistEditor();
 }
 function render(){
+  if(current==="notifications"){
+    $("results").innerHTML=notifications.length?'<div class="cards">'+notifications.map(n=>'<article class="card">'+badge(n.state)+'<h3>'+esc(n.subject)+'</h3><small>'+esc(n.preferred_date+' · '+n.preferred_time+' · Manila')+'</small><small>Attempts: '+esc(n.attempts)+'</small>'+(n.last_error?'<p>'+esc(n.last_error)+'</p>':'')+'<details><summary>Message preview</summary><p class="notification-text">'+esc(n.text).replaceAll("\n","<br>")+'</p></details></article>').join("")+'</div>':empty("No notifications yet. Submit a fictional appointment to create one.");
+    return;
+  }
   const q=filters.query.trim().toLowerCase();
   let summary="", cards=[];
   if(current==="team"){
     const people=team.filter(d=>d.id!=="dentist-legacy");
     summary=metric(people.length,"Dentists")+metric(people.filter(d=>d.is_active).length,"Active")+metric(new Set(people.filter(d=>d.is_active).flatMap(d=>d.services)).size,"Services covered");
-    cards=people.filter(d=>(d.full_name+" "+d.specialty).toLowerCase().includes(q)).map(d=>`<article class="card">${badge(d.is_active?"Active":"Inactive")}<div class="person">${avatar(d.full_name)}<div><h3>${esc(d.full_name)}</h3><small>${esc(d.specialty)}</small></div></div><p>${esc(d.services.join(" · ") || "No services assigned")}</p><small>${d.schedules.filter(s=>s.is_available).length} working days per week</small><button data-edit="${esc(d.id)}">Edit profile</button></article>`);
+    cards=people.filter(d=>(d.full_name+" "+d.specialty).toLowerCase().includes(q)).map(d=>`<article class="card">${badge(d.is_active?"Active":"Inactive")}<div class="person">${avatar(d)}<div><h3>${esc(d.full_name)}</h3><small>${esc(d.specialty)}</small></div></div><p>${esc(d.services.join(" · ") || "No services assigned")}</p><small>${d.schedules.filter(s=>s.is_available).length} working days per week</small><button data-edit="${esc(d.id)}">Edit profile</button></article>`);
   }else if(current==="appointments"){
     summary=metric(stats.total,"All requests")+metric(stats.pending,"Pending review")+metric(stats.approved,"Approved");
     cards=appointments.filter(a=>(!filters.status||a.status===filters.status)&&(a.full_name+" "+a.dentist_name+" "+a.service).toLowerCase().includes(q)).map(a=>`<article class="card">${badge(a.status)}<h3>${esc(a.full_name)}</h3><p>${esc(a.service)} · ${esc(a.dentist_name)}</p><strong>${esc(a.preferred_date)} · ${esc(a.preferred_time)}</strong><small>${esc(a.email)}</small>${actions[a.status]?'<button data-appt="'+esc(a.id)+'">Manage request</button>':""}</article>`);

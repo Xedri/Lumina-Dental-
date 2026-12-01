@@ -536,3 +536,17 @@
     text-align: middle;
     align-items: flex-start;
 }
+.hero-visual { border-radius: 32px 96px 32px 32px; overflow: hidden; background: #d9e5df; }
+.hero-visual > img { object-position: center 30%; }
+.hero h1, .heading h2, .split h2 { font-family: Georgia, serif; font-weight: 500; }
+.hero h1 em { font-style: italic; }
+.photo img { aspect-ratio: 5 / 4; object-fit: cover; }
+.hamburger svg { display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-copy { animation: enter 360ms ease-out both; }
+  .hero-visual, nav.open, main > .section:first-child { animation: enter 240ms ease-out both; }
+  .strip a, nav a, .time-slot { transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease; }
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 160ms; }
+}
+.strip a:hover, .strip a:focus-visible { background: var(--pale); border-color: #97bdb5; }

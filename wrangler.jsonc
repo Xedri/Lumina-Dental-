@@ -6,14 +6,18 @@
   "main": "worker.js",
 
   "vars": {
-    "DEMO_BOOKING": "true"
+    "DEMO_BOOKING": "true",
+    "NOTIFICATION_MODE": "preview"
+  },
+  "triggers": {
+    "crons": ["*/15 * * * *"]
   },
 
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/googlea47510c5a24824ef.html"]
   },
 
   "d1_databases": [

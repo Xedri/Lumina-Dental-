@@ -156,7 +156,7 @@ function Header({ page }) {
           aria-label="Toggle navigation"
           onClick={() => setOpen(!open)}
         >
-          ☰
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d={open ? "M5 5l14 14M19 5L5 19" : "M3 6h18M3 12h18M3 18h18"} /></svg>
         </button>
 
         <nav
@@ -242,28 +242,11 @@ function Hero() {
       <div className="hero-visual">
 
         <img
-          src="/images/hero.png"
-          alt="Dental professional in a bright clinic"
+          src="/images/dentist.jpg"
+          fetchPriority="high" alt="Dental professional in a bright clinic"
         />
 
-        <div className="float f1">
-          <Icon name="shield" />
-          <strong>Patient-first</strong>
-          <small>Thoughtful care</small>
-        </div>
-
-        <div className="float f2">
-          <Icon name="heart" />
-          <strong>Personalized</strong>
-          <small>Care for your smile</small>
-        </div>
-
-        <div className="float f3">
-          <Icon name="calendar" />
-          <strong>Plan a visit</strong>
-          <small>Appointment inquiries</small>
-        </div>
-
+        
       </div>
 
     </section>
@@ -392,8 +375,8 @@ function About() {
 
       <div className="photo">
         <img
-          src="/images/clinic.svg"
-          alt="Illustration of a modern dental treatment room"
+          src="/images/operatory.jpg"
+          alt="Daylit treatment room with a dental chair"
           loading="lazy"
         />
       </div>
